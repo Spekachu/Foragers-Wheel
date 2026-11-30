@@ -22,7 +22,7 @@ const STORAGE_KEY = 'foragersWheel_spotted';
     <div class="min-h-screen flex flex-col">
       <!-- Top Editorial Header -->
       <header class="border-b border-[#dfd5bf] bg-[#fbf8f1]/85 backdrop-blur-md sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="max-w-[1560px] mx-auto px-5 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-[#5c7260] font-semibold">
               Central Europe &amp; Austria · Wild Edibles Almanac
@@ -67,7 +67,7 @@ const STORAGE_KEY = 'foragersWheel_spotted';
         </div>
       </header>
 
-      <main class="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 space-y-8">
+      <main class="flex-1 max-w-[1560px] w-full mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-8">
         <!-- Filter Bar -->
         <section class="almanac-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <!-- Category Chips -->
@@ -130,10 +130,11 @@ const STORAGE_KEY = 'foragersWheel_spotted';
           </div>
         </section>
 
-        <!-- Primary Visual Stage: Radial Wheel + Botanical Field Card -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div class="lg:col-span-7 flex flex-col items-center">
+        <!-- Primary Visual Stage: Spacious Radial Wheel + Sticky Botanical Field Card -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
+          <div class="xl:col-span-8 flex flex-col items-center">
             <app-foraging-wheel
+              class="w-full"
               [species]="filteredSpecies()"
               [selectedMonth]="selectedMonth()"
               [currentMonth]="currentMonth"
@@ -142,13 +143,13 @@ const STORAGE_KEY = 'foragersWheel_spotted';
               (monthSelect)="onMonthSelect($event)"
               (speciesSelect)="selectedSpeciesId.set($event)"
             />
-            <p class="mt-3 text-xs text-[#5c7260] text-center max-w-md">
+            <p class="mt-4 text-xs text-[#5c7260] text-center max-w-lg">
               Click any <strong>month</strong> on the outer ring to spotlight what is in season, or
               hover and click any colored arc to inspect that plant's field card.
             </p>
           </div>
 
-          <div class="lg:col-span-5">
+          <div class="xl:col-span-4 xl:sticky xl:top-24">
             <app-species-card
               [species]="selectedSpecies()"
               [showGerman]="showGerman()"

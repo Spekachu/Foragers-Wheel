@@ -7,23 +7,28 @@ interface ArcSegment {
   path: string;
   peakPath: string | null;
   radius: number;
+  labelX: number;
+  labelY: number;
 }
+
+const CX = 460;
+const CY = 460;
 
 @Component({
   selector: 'app-foraging-wheel',
   standalone: true,
   imports: [CommonModule],
   template: `
-    <div class="relative w-full max-w-[620px] mx-auto aspect-square">
+    <div class="relative w-full max-w-[960px] mx-auto aspect-square">
       <svg
-        viewBox="0 0 640 640"
+        viewBox="0 0 920 920"
         class="w-full h-full block overflow-visible"
         role="img"
         aria-label="12-month radial seasonal foraging wheel"
       >
-        <!-- Subtle outer decorative almanac rings -->
-        <circle cx="320" cy="320" r="306" fill="#fbf8f1" stroke="#d8ccb4" stroke-width="1.5" />
-        <circle cx="320" cy="320" r="258" fill="none" stroke="#e4dac5" stroke-width="1" />
+        <!-- Outer decorative almanac rings -->
+        <circle [attr.cx]="cx" [attr.cy]="cy" r="446" fill="#fbf8f1" stroke="#d8ccb4" stroke-width="2" />
+        <circle [attr.cx]="cx" [attr.cy]="cy" r="386" fill="none" stroke="#e4dac5" stroke-width="1.2" />
 
         <!-- 12 Clickable Month Wedges -->
         @for (m of monthWedges(); track m.num) {
@@ -33,18 +38,18 @@ interface ArcSegment {
             class="cursor-pointer transition-opacity"
             (click)="monthSelect.emit(m.num)"
           >
-            <!-- Full radial subtle slice highlight when selected -->
+            <!-- Full radial slice highlight when selected -->
             <path
               [attr.d]="m.innerSlicePath"
               [attr.fill]="isSelected ? m.seasonTint : 'transparent'"
-              [attr.opacity]="isSelected ? 0.35 : 0"
+              [attr.opacity]="isSelected ? 0.3 : 0"
             />
             <!-- Outer month ring wedge -->
             <path
               [attr.d]="m.outerWedgePath"
               [attr.fill]="isSelected ? '#21422c' : m.seasonFill"
               stroke="#fbf8f1"
-              stroke-width="2"
+              stroke-width="2.5"
               class="transition-colors duration-150 hover:opacity-85"
             />
             <!-- Month label -->
@@ -54,25 +59,38 @@ interface ArcSegment {
               text-anchor="middle"
               dominant-baseline="central"
               [attr.fill]="isSelected ? '#f7f3ea' : '#26362b'"
-              font-size="12"
+              font-size="16"
               font-weight="600"
               font-family="JetBrains Mono, monospace"
             >
               {{ showGerman() ? m.de : m.short }}
             </text>
 
-            <!-- Small indicator dot for current calendar month -->
+            <!-- Current calendar month indicator dot -->
             @if (isToday) {
               <circle
                 [attr.cx]="m.todayDotX"
                 [attr.cy]="m.todayDotY"
-                r="4"
+                r="5.5"
                 fill="#c73e34"
                 stroke="#fbf8f1"
-                stroke-width="1.5"
+                stroke-width="2"
               />
             }
           </g>
+        }
+
+        <!-- Subtle concentric guide rings -->
+        @for (seg of speciesArcs(); track seg.species.id) {
+          <circle
+            [attr.cx]="cx"
+            [attr.cy]="cy"
+            [attr.r]="seg.radius"
+            fill="none"
+            stroke="#ede5d4"
+            stroke-width="1"
+            pointer-events="none"
+          />
         }
 
         <!-- Radial Month Divider Lines -->
@@ -83,7 +101,7 @@ interface ArcSegment {
             [attr.x2]="line.x2"
             [attr.y2]="line.y2"
             stroke="#e4dac5"
-            stroke-width="1"
+            stroke-width="1.2"
             pointer-events="none"
           />
         }
@@ -98,14 +116,22 @@ interface ArcSegment {
             (mouseleave)="hoveredId.set(null)"
             (click)="speciesSelect.emit(seg.species.id)"
           >
+            <!-- Invisible wider hit target for effortless clicking -->
+            <path
+              [attr.d]="seg.path"
+              fill="none"
+              stroke="transparent"
+              stroke-width="18"
+              stroke-linecap="round"
+            />
             <!-- Base active season arc -->
             <path
               [attr.d]="seg.path"
               fill="none"
               [attr.stroke]="seg.species.color"
-              [attr.stroke-width]="isActive ? 10 : 6.5"
+              [attr.stroke-width]="isActive ? 13 : 8.5"
               stroke-linecap="round"
-              [attr.opacity]="isActive ? 1 : inSelectedMonth ? 0.72 : 0.16"
+              [attr.opacity]="isActive ? 1 : inSelectedMonth ? 0.68 : 0.16"
               class="transition-all duration-150"
             />
             <!-- Peak harvest arc highlight -->
@@ -114,9 +140,9 @@ interface ArcSegment {
                 [attr.d]="seg.peakPath"
                 fill="none"
                 [attr.stroke]="seg.species.color"
-                [attr.stroke-width]="isActive ? 12 : 8.5"
+                [attr.stroke-width]="isActive ? 16 : 11"
                 stroke-linecap="round"
-                [attr.opacity]="isActive ? 1 : inSelectedMonth ? 0.96 : 0.2"
+                [attr.opacity]="isActive ? 1 : inSelectedMonth ? 0.96 : 0.22"
                 class="transition-all duration-150"
               />
             }
@@ -125,52 +151,52 @@ interface ArcSegment {
 
         <!-- Center Hub -->
         <circle
-          cx="320"
-          cy="320"
-          r="86"
+          [attr.cx]="cx"
+          [attr.cy]="cy"
+          r="108"
           fill="#fbf8f1"
           stroke="#d5c8ae"
-          stroke-width="1.5"
+          stroke-width="2"
         />
         <circle
-          cx="320"
-          cy="320"
-          r="78"
+          [attr.cx]="cx"
+          [attr.cy]="cy"
+          r="98"
           fill="none"
           stroke="#e8dfd0"
-          stroke-width="1"
-          stroke-dasharray="3 3"
+          stroke-width="1.2"
+          stroke-dasharray="4 4"
         />
 
         <!-- Center Hub Content -->
         @if (hoveredSpecies(); as hov) {
           <text
-            x="320"
-            y="302"
+            [attr.x]="cx"
+            [attr.y]="cy - 24"
             text-anchor="middle"
             fill="#5c7260"
-            font-size="10"
+            font-size="11.5"
             font-family="JetBrains Mono, monospace"
           >
             CLICK TO INSPECT
           </text>
           <text
-            x="320"
-            y="324"
+            [attr.x]="cx"
+            [attr.y]="cy + 6"
             text-anchor="middle"
             fill="#1f2b22"
-            font-size="18"
+            font-size="24"
             font-weight="700"
             font-family="Cormorant Garamond, serif"
           >
             {{ showGerman() ? hov.nameDe : hov.nameEn }}
           </text>
           <text
-            x="320"
-            y="344"
+            [attr.x]="cx"
+            [attr.y]="cy + 30"
             text-anchor="middle"
             fill="#5c7260"
-            font-size="11"
+            font-size="14"
             font-style="italic"
             font-family="Cormorant Garamond, serif"
           >
@@ -178,32 +204,32 @@ interface ArcSegment {
           </text>
         } @else {
           <text
-            x="320"
-            y="296"
+            [attr.x]="cx"
+            [attr.y]="cy - 32"
             text-anchor="middle"
             fill="#5c7260"
-            font-size="10"
+            font-size="12"
             font-family="JetBrains Mono, monospace"
           >
             {{ selectedMonth() ? activeMonthName().toUpperCase() : 'ALL YEAR' }}
           </text>
           <text
-            x="320"
-            y="328"
+            [attr.x]="cx"
+            [attr.y]="cy + 12"
             text-anchor="middle"
             fill="#21422c"
-            font-size="30"
+            font-size="44"
             font-weight="700"
             font-family="Cormorant Garamond, serif"
           >
             {{ inSeasonCount() }}
           </text>
           <text
-            x="320"
-            y="348"
+            [attr.x]="cx"
+            [attr.y]="cy + 38"
             text-anchor="middle"
             fill="#5c7260"
-            font-size="10.5"
+            font-size="13"
             font-family="Plus Jakarta Sans, sans-serif"
           >
             wild edibles
@@ -214,6 +240,9 @@ interface ArcSegment {
   `,
 })
 export class ForagingWheelComponent {
+  readonly cx = CX;
+  readonly cy = CY;
+
   readonly species = input.required<ForagingSpecies[]>();
   readonly selectedMonth = input<number | null>(null);
   readonly currentMonth = input<number>(1);
@@ -244,8 +273,8 @@ export class ForagingWheelComponent {
 
   readonly dividerLines = MONTHS.map((_, idx) => {
     const angle = this.monthToAngle(idx);
-    const p1 = this.polar(320, 320, 88, angle);
-    const p2 = this.polar(320, 320, 258, angle);
+    const p1 = this.polar(CX, CY, 110, angle);
+    const p2 = this.polar(CX, CY, 386, angle);
     return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y };
   });
 
@@ -267,15 +296,15 @@ export class ForagingWheelComponent {
       const start = this.monthToAngle(idx);
       const end = this.monthToAngle(idx + 1);
       const mid = (start + end) / 2;
-      const labelPos = this.polar(320, 320, 282, mid);
-      const dotPos = this.polar(320, 320, 304, mid);
+      const labelPos = this.polar(CX, CY, 416, mid);
+      const dotPos = this.polar(CX, CY, 444, mid);
 
       return {
         ...m,
         seasonFill: seasonFillMap[m.season],
         seasonTint: seasonTintMap[m.season],
-        outerWedgePath: this.annularSector(320, 320, 260, 304, start, end),
-        innerSlicePath: this.annularSector(320, 320, 88, 258, start, end),
+        outerWedgePath: this.annularSector(CX, CY, 388, 444, start, end),
+        innerSlicePath: this.annularSector(CX, CY, 110, 386, start, end),
         labelX: labelPos.x,
         labelY: labelPos.y,
         todayDotX: dotPos.x,
@@ -286,25 +315,28 @@ export class ForagingWheelComponent {
 
   readonly speciesArcs = computed<ArcSegment[]>(() => {
     const list = this.species();
-    const minR = 102;
-    const maxR = 246;
+    const minR = 128;
+    const maxR = 372;
     const step = list.length > 1 ? (maxR - minR) / (list.length - 1) : 0;
 
     return list.map((sp, idx) => {
-      const r = list.length === 1 ? 174 : minR + idx * step;
+      const r = list.length === 1 ? 250 : minR + idx * step;
+      const anchorMonth = sp.peakMonths[0] ?? sp.months[0] ?? 1;
+      const anchorPos = this.polar(CX, CY, r, this.monthToAngle(anchorMonth - 0.5));
       return {
         species: sp,
         radius: r,
-        path: this.buildMonthRangesPath(320, 320, r, sp.months),
+        path: this.buildMonthRangesPath(CX, CY, r, sp.months),
         peakPath:
           sp.peakMonths.length > 0
-            ? this.buildMonthRangesPath(320, 320, r, sp.peakMonths)
+            ? this.buildMonthRangesPath(CX, CY, r, sp.peakMonths)
             : null,
+        labelX: anchorPos.x,
+        labelY: anchorPos.y,
       };
     });
   });
 
-  // January starts at top (-90 deg)
   private monthToAngle(monthIndex0: number): number {
     return -Math.PI / 2 + (monthIndex0 / 12) * Math.PI * 2;
   }
@@ -338,18 +370,15 @@ export class ForagingWheelComponent {
     ].join(' ');
   }
 
-  // Supports wrap-around winter ranges (e.g. Oct, Nov, Dec, Jan, Feb) as continuous arcs!
   private buildMonthRangesPath(cx: number, cy: number, r: number, months: number[]): string {
     if (months.length === 0) return '';
     const has = new Set(months);
 
-    // Find contiguous runs on the 1..12 circle
     const visited = new Set<number>();
     const paths: string[] = [];
 
     for (let m = 1; m <= 12; m++) {
       if (!has.has(m) || visited.has(m)) continue;
-      // Walk backward to find start of run (unless all 12 months are active)
       let start = m;
       let steps = 0;
       while (steps < 12) {
@@ -359,7 +388,6 @@ export class ForagingWheelComponent {
         steps++;
       }
 
-      // Walk forward to measure run length
       let len = 0;
       let cur = start;
       while (len < 12 && has.has(cur) && !visited.has(cur)) {
@@ -368,8 +396,8 @@ export class ForagingWheelComponent {
         cur = cur === 12 ? 1 : cur + 1;
       }
 
-      const startAngle = this.monthToAngle(start - 1) + 0.04;
-      const endAngle = this.monthToAngle(start - 1 + len) - 0.04;
+      const startAngle = this.monthToAngle(start - 1) + 0.035;
+      const endAngle = this.monthToAngle(start - 1 + len) - 0.035;
       const p1 = this.polar(cx, cy, r, startAngle);
       const p2 = this.polar(cx, cy, r, endAngle);
       const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
