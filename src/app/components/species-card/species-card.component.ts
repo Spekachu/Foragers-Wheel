@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   CATEGORY_META,
@@ -17,7 +17,7 @@ import {
         <!-- Vintage Botanical Plate Frame -->
         <button
           type="button"
-          (click)="lightboxOpen.set(true)"
+          (click)="zoomPlate.emit(sp)"
           class="group relative w-full bg-[#f3ecdc] border-b border-[#e4dac5] p-4 flex items-center justify-center overflow-hidden cursor-zoom-in"
           [title]="'Click to enlarge botanical plate of ' + sp.nameEn"
         >
@@ -169,42 +169,6 @@ import {
           </div>
         </div>
       </article>
-
-      <!-- Fullscreen Botanical Plate Lightbox -->
-      @if (lightboxOpen()) {
-        <div
-          class="fixed inset-0 z-50 bg-[#141f17]/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
-          (click)="lightboxOpen.set(false)"
-        >
-          <div
-            class="almanac-card max-w-2xl w-full p-5 sm:p-6 flex flex-col items-center gap-4 max-h-[92vh]"
-            (click)="$event.stopPropagation()"
-          >
-            <div class="w-full flex items-center justify-between gap-4">
-              <div>
-                <h3 class="font-display text-2xl font-bold text-[#1f2b22]">
-                  {{ showGerman() ? sp.nameDe : sp.nameEn }}
-                </h3>
-                <p class="italic text-xs text-[#5c7260]">{{ sp.scientificName }}</p>
-              </div>
-              <button
-                type="button"
-                (click)="lightboxOpen.set(false)"
-                class="px-3 py-1.5 rounded-xl bg-[#efe8d8] hover:bg-[#e5dcc7] text-xs font-semibold text-[#26362b]"
-              >
-                Close
-              </button>
-            </div>
-            <div class="overflow-y-auto w-full flex justify-center bg-[#f3ecdc] rounded-xl p-4 border border-[#e4dac5]">
-              <img
-                [src]="'assets/botanicals/' + sp.id + '.jpg'"
-                [alt]="'Botanical plate of ' + sp.nameEn"
-                class="max-h-[70vh] w-auto object-contain mix-blend-multiply"
-              />
-            </div>
-          </div>
-        </div>
-      }
     }
   `,
 })
@@ -214,7 +178,7 @@ export class SpeciesCardComponent {
   readonly isSpotted = input<boolean>(false);
 
   readonly toggleSpotted = output<string>();
-  readonly lightboxOpen = signal<boolean>(false);
+  readonly zoomPlate = output<ForagingSpecies>();
 
   readonly months = MONTHS;
   readonly categoryMeta = CATEGORY_META;

@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, HostListener, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   CATEGORY_META,
@@ -155,6 +155,7 @@ const STORAGE_KEY = 'foragersWheel_spotted';
               [showGerman]="showGerman()"
               [isSpotted]="selectedSpecies() ? spottedIds().has(selectedSpecies()!.id) : false"
               (toggleSpotted)="toggleSpotted($event)"
+              (zoomPlate)="lightboxSpecies.set($event)"
             />
           </div>
         </section>
@@ -245,6 +246,41 @@ const STORAGE_KEY = 'foragersWheel_spotted';
           </a>
         </div>
       </footer>
+      <!-- Fullscreen Botanical Plate Lightbox (Root Level, above sticky header) -->
+      @if (lightboxSpecies(); as sp) {
+        <div
+          class="fixed inset-0 z-[100] bg-[#141f17]/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          (click)="lightboxSpecies.set(null)"
+        >
+          <div
+            class="almanac-card max-w-2xl w-full p-5 sm:p-6 flex flex-col items-center gap-4 max-h-[92vh]"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="w-full flex items-center justify-between gap-4">
+              <div>
+                <h3 class="font-display text-2xl font-bold text-[#1f2b22]">
+                  {{ showGerman() ? sp.nameDe : sp.nameEn }}
+                </h3>
+                <p class="italic text-xs text-[#5c7260]">{{ sp.scientificName }}</p>
+              </div>
+              <button
+                type="button"
+                (click)="lightboxSpecies.set(null)"
+                class="px-3 py-1.5 rounded-xl bg-[#efe8d8] hover:bg-[#e5dcc7] text-xs font-semibold text-[#26362b]"
+              >
+                Close
+              </button>
+            </div>
+            <div class="overflow-y-auto w-full flex justify-center bg-[#f3ecdc] rounded-xl p-4 border border-[#e4dac5]">
+              <img
+                [src]="'assets/botanicals/' + sp.id + '.jpg'"
+                [alt]="'Botanical plate of ' + sp.nameEn"
+                class="max-h-[72vh] w-auto object-contain mix-blend-multiply"
+              />
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `,
 })
@@ -263,6 +299,12 @@ export class AppComponent {
   readonly selectedHabitat = signal<Habitat | null>(null);
   readonly showGerman = signal<boolean>(false);
   readonly selectedSpeciesId = signal<string>('wild_garlic');
+  readonly lightboxSpecies = signal<ForagingSpecies | null>(null);
+
+  @HostListener('window:keydown.escape')
+  onEscape(): void {
+    this.lightboxSpecies.set(null);
+  }
 
   readonly spottedIds = signal<Set<string>>(this.loadSpotted());
 
