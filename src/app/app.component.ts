@@ -181,33 +181,44 @@ const STORAGE_KEY = 'foragersWheel_spotted';
                 <button
                   type="button"
                   (click)="selectedSpeciesId.set(sp.id)"
-                  class="text-left almanac-card p-4 transition-all duration-150 hover:-translate-y-0.5 flex flex-col justify-between gap-3"
+                  class="text-left almanac-card p-4 transition-all duration-150 hover:-translate-y-0.5 flex gap-4 items-center"
                   [class]="isSelected ? 'ring-2 ring-[#21422c] border-[#21422c]' : ''"
                 >
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <div class="font-display font-bold text-xl text-[#1f2b22] leading-snug">
-                        {{ showGerman() ? sp.nameDe : sp.nameEn }}
-                      </div>
-                      <div class="text-xs text-[#5c7260]">
-                        {{ showGerman() ? sp.nameEn : sp.nameDe }}
-                      </div>
-                    </div>
-                    <span
-                      class="w-3 h-3 rounded-full mt-1.5 shrink-0"
-                      [style.backgroundColor]="sp.color"
-                    ></span>
+                  <div class="w-16 h-20 rounded-xl bg-[#f3ecdc] border border-[#e4dac5] p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img
+                      [src]="'assets/botanicals/' + sp.id + '.jpg'"
+                      [alt]="sp.nameEn"
+                      loading="lazy"
+                      class="w-full h-full object-contain mix-blend-multiply"
+                    />
                   </div>
 
-                  <p class="text-xs text-[#3b4a3e] line-clamp-2 leading-relaxed">
-                    {{ sp.flavorNotes }}
-                  </p>
+                  <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-display font-bold text-xl text-[#1f2b22] leading-snug truncate">
+                          {{ showGerman() ? sp.nameDe : sp.nameEn }}
+                        </div>
+                        <div class="text-xs text-[#5c7260] truncate">
+                          {{ showGerman() ? sp.nameEn : sp.nameDe }}
+                        </div>
+                      </div>
+                      <span
+                        class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
+                        [style.backgroundColor]="sp.color"
+                      ></span>
+                    </div>
 
-                  <div class="flex items-center justify-between pt-2 border-t border-[#ebe3d2] text-[11px] font-mono text-[#5c7260]">
-                    <span>{{ categoryMeta[sp.category].label }}</span>
-                    @if (spottedIds().has(sp.id)) {
-                      <span class="text-[#21422c] font-semibold">✓ Spotted</span>
-                    }
+                    <p class="text-xs text-[#3b4a3e] line-clamp-2 leading-relaxed">
+                      {{ sp.flavorNotes }}
+                    </p>
+
+                    <div class="flex items-center justify-between pt-1.5 border-t border-[#ebe3d2] text-[10px] font-mono text-[#5c7260]">
+                      <span>{{ categoryMeta[sp.category].label }}</span>
+                      @if (spottedIds().has(sp.id)) {
+                        <span class="text-[#21422c] font-semibold">✓ Spotted</span>
+                      }
+                    </div>
                   </div>
                 </button>
               }
@@ -216,13 +227,15 @@ const STORAGE_KEY = 'foragersWheel_spotted';
         </section>
       </main>
 
-      <!-- Responsible Foraging Disclaimer Footer -->
+      <!-- Responsible Foraging Disclaimer & Attribution Footer -->
       <footer class="border-t border-[#dfd5bf] bg-[#fbf8f1]/70 py-6 mt-8">
-        <div class="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5c7260]">
-          <p class="max-w-2xl">
-            <strong>Safety Note:</strong> This interactive almanac is for educational inspiration.
-            Always verify wild plants and mushrooms with multiple field guides or a local expert
-            before consuming, and follow local Austrian/regional conservation rules.
+        <div class="max-w-[1560px] mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5c7260]">
+          <p class="max-w-3xl">
+            <strong>Safety Note:</strong> Educational almanac only—always verify wild plants and
+            mushrooms with multiple field guides or a local expert before consuming.
+            <span class="opacity-80">
+              Vintage botanical plates: Public Domain via Wikimedia Commons (Thomé, Sturm, Köhler, Lindman).
+            </span>
           </p>
           <a
             href="https://spekachu.github.io/"
