@@ -1,0 +1,337 @@
+import { Component, computed, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import {
+  CATEGORY_META,
+  FORAGING_SPECIES,
+  ForageCategory,
+  ForagingSpecies,
+  HABITAT_META,
+  Habitat,
+  MONTHS,
+} from './data/foraging-species';
+import { ForagingWheelComponent } from './components/foraging-wheel/foraging-wheel.component';
+import { SpeciesCardComponent } from './components/species-card/species-card.component';
+
+const STORAGE_KEY = 'foragersWheel_spotted';
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [CommonModule, ForagingWheelComponent, SpeciesCardComponent],
+  template: `
+    <div class="min-h-screen flex flex-col">
+      <!-- Top Editorial Header -->
+      <header class="border-b border-[#dfd5bf] bg-[#fbf8f1]/85 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-[#5c7260] font-semibold">
+              Central Europe &amp; Austria · Wild Edibles Almanac
+            </p>
+            <h1 class="font-display text-2xl sm:text-3xl font-bold text-[#1f2b22] leading-none mt-0.5">
+              Forager's Wheel
+            </h1>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="font-mono text-xs px-3 py-1.5 rounded-xl bg-[#efe8d8] text-[#26362b] border border-[#ddd3bf]">
+              Spotted: <strong>{{ spottedIds().size }}</strong> / {{ allSpecies.length }}
+            </span>
+
+            <button
+              type="button"
+              (click)="jumpToToday()"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#efe8d8] text-[#21422c] border border-[#d6cab2] hover:bg-[#e5dcc7] transition-colors"
+            >
+              Today ({{ currentMonthShort }})
+            </button>
+
+            <div class="inline-flex rounded-xl bg-[#efe8d8] p-0.5 border border-[#d6cab2]">
+              <button
+                type="button"
+                (click)="showGerman.set(false)"
+                class="px-2.5 py-1 rounded-lg font-mono text-xs font-semibold transition-colors"
+                [class]="!showGerman() ? 'bg-[#21422c] text-[#f7f3ea]' : 'text-[#49594c]'"
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                (click)="showGerman.set(true)"
+                class="px-2.5 py-1 rounded-lg font-mono text-xs font-semibold transition-colors"
+                [class]="showGerman() ? 'bg-[#21422c] text-[#f7f3ea]' : 'text-[#49594c]'"
+              >
+                DE
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 space-y-8">
+        <!-- Filter Bar -->
+        <section class="almanac-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- Category Chips -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              (click)="selectedCategory.set(null)"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border"
+              [class]="
+                selectedCategory() === null
+                  ? 'bg-[#21422c] text-[#f7f3ea] border-[#21422c]'
+                  : 'bg-white text-[#344538] border-[#dcd2bc] hover:border-[#21422c]'
+              "
+            >
+              All Categories
+            </button>
+            @for (cat of categories; track cat) {
+              <button
+                type="button"
+                (click)="selectedCategory.set(selectedCategory() === cat ? null : cat)"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors border"
+                [class]="
+                  selectedCategory() === cat
+                    ? 'bg-[#21422c] text-[#f7f3ea] border-[#21422c]'
+                    : 'bg-white text-[#344538] border-[#dcd2bc] hover:border-[#21422c]'
+                "
+              >
+                <span
+                  class="w-2 h-2 rounded-full"
+                  [style.backgroundColor]="categoryMeta[cat].color"
+                ></span>
+                {{ categoryMeta[cat].label }}
+              </button>
+            }
+          </div>
+
+          <!-- Habitat Select & Month Clear -->
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by habitat"
+              [value]="selectedHabitat() ?? ''"
+              (change)="onHabitatChange($event)"
+              class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white border border-[#dcd2bc] text-[#26362b] focus:outline-none focus:border-[#21422c]"
+            >
+              <option value="">All Habitats</option>
+              @for (hab of habitats; track hab) {
+                <option [value]="hab">{{ habitatMeta[hab].label }}</option>
+              }
+            </select>
+
+            @if (selectedMonth() !== null) {
+              <button
+                type="button"
+                (click)="selectedMonth.set(null)"
+                class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[#efe8d8] text-[#26362b] hover:bg-[#e5dcc7] transition-colors"
+              >
+                Show All 12 Months
+              </button>
+            }
+          </div>
+        </section>
+
+        <!-- Primary Visual Stage: Radial Wheel + Botanical Field Card -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="lg:col-span-7 flex flex-col items-center">
+            <app-foraging-wheel
+              [species]="filteredSpecies()"
+              [selectedMonth]="selectedMonth()"
+              [currentMonth]="currentMonth"
+              [selectedSpeciesId]="selectedSpeciesId()"
+              [showGerman]="showGerman()"
+              (monthSelect)="onMonthSelect($event)"
+              (speciesSelect)="selectedSpeciesId.set($event)"
+            />
+            <p class="mt-3 text-xs text-[#5c7260] text-center max-w-md">
+              Click any <strong>month</strong> on the outer ring to spotlight what is in season, or
+              hover and click any colored arc to inspect that plant's field card.
+            </p>
+          </div>
+
+          <div class="lg:col-span-5">
+            <app-species-card
+              [species]="selectedSpecies()"
+              [showGerman]="showGerman()"
+              [isSpotted]="selectedSpecies() ? spottedIds().has(selectedSpecies()!.id) : false"
+              (toggleSpotted)="toggleSpotted($event)"
+            />
+          </div>
+        </section>
+
+        <!-- Scannable In-Season Almanac Grid -->
+        <section class="pt-4 border-t border-[#dfd5bf]">
+          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+            <h2 class="font-display text-2xl font-bold text-[#1f2b22]">
+              {{ selectedMonth() ? 'In Season in ' + selectedMonthName() : 'Full Year Foraging Index' }}
+              <span class="font-mono text-xs font-normal text-[#5c7260] ml-2">
+                ({{ visibleListSpecies().length }} species)
+              </span>
+            </h2>
+          </div>
+
+          @if (visibleListSpecies().length === 0) {
+            <div class="almanac-card p-8 text-center text-sm text-[#5c7260]">
+              No wild edibles match this filter combination. Try clearing a habitat or category filter.
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              @for (sp of visibleListSpecies(); track sp.id) {
+                @let isSelected = selectedSpeciesId() === sp.id;
+                <button
+                  type="button"
+                  (click)="selectedSpeciesId.set(sp.id)"
+                  class="text-left almanac-card p-4 transition-all duration-150 hover:-translate-y-0.5 flex flex-col justify-between gap-3"
+                  [class]="isSelected ? 'ring-2 ring-[#21422c] border-[#21422c]' : ''"
+                >
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-display font-bold text-xl text-[#1f2b22] leading-snug">
+                        {{ showGerman() ? sp.nameDe : sp.nameEn }}
+                      </div>
+                      <div class="text-xs text-[#5c7260]">
+                        {{ showGerman() ? sp.nameEn : sp.nameDe }}
+                      </div>
+                    </div>
+                    <span
+                      class="w-3 h-3 rounded-full mt-1.5 shrink-0"
+                      [style.backgroundColor]="sp.color"
+                    ></span>
+                  </div>
+
+                  <p class="text-xs text-[#3b4a3e] line-clamp-2 leading-relaxed">
+                    {{ sp.flavorNotes }}
+                  </p>
+
+                  <div class="flex items-center justify-between pt-2 border-t border-[#ebe3d2] text-[11px] font-mono text-[#5c7260]">
+                    <span>{{ categoryMeta[sp.category].label }}</span>
+                    @if (spottedIds().has(sp.id)) {
+                      <span class="text-[#21422c] font-semibold">✓ Spotted</span>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          }
+        </section>
+      </main>
+
+      <!-- Responsible Foraging Disclaimer Footer -->
+      <footer class="border-t border-[#dfd5bf] bg-[#fbf8f1]/70 py-6 mt-8">
+        <div class="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-[#5c7260]">
+          <p class="max-w-2xl">
+            <strong>Safety Note:</strong> This interactive almanac is for educational inspiration.
+            Always verify wild plants and mushrooms with multiple field guides or a local expert
+            before consuming, and follow local Austrian/regional conservation rules.
+          </p>
+          <a
+            href="https://spekachu.github.io/"
+            class="font-mono text-[#21422c] hover:underline shrink-0"
+          >
+            Built by Spencer Johnson →
+          </a>
+        </div>
+      </footer>
+    </div>
+  `,
+})
+export class AppComponent {
+  readonly allSpecies = FORAGING_SPECIES;
+  readonly categoryMeta = CATEGORY_META;
+  readonly habitatMeta = HABITAT_META;
+  readonly categories: ForageCategory[] = ['greens', 'blossoms', 'berries', 'nuts', 'fungi'];
+  readonly habitats: Habitat[] = ['woodland', 'meadow', 'forest-edge', 'creekside'];
+
+  readonly currentMonth = new Date().getMonth() + 1;
+  readonly currentMonthShort = MONTHS[this.currentMonth - 1]?.short ?? 'Nov';
+
+  readonly selectedMonth = signal<number | null>(this.currentMonth);
+  readonly selectedCategory = signal<ForageCategory | null>(null);
+  readonly selectedHabitat = signal<Habitat | null>(null);
+  readonly showGerman = signal<boolean>(false);
+  readonly selectedSpeciesId = signal<string>('wild_garlic');
+
+  readonly spottedIds = signal<Set<string>>(this.loadSpotted());
+
+  readonly filteredSpecies = computed<ForagingSpecies[]>(() => {
+    const cat = this.selectedCategory();
+    const hab = this.selectedHabitat();
+    return this.allSpecies.filter((sp) => {
+      if (cat && sp.category !== cat) return false;
+      if (hab && !sp.habitats.includes(hab)) return false;
+      return true;
+    });
+  });
+
+  readonly visibleListSpecies = computed<ForagingSpecies[]>(() => {
+    const m = this.selectedMonth();
+    return this.filteredSpecies().filter((sp) => (m === null ? true : sp.months.includes(m)));
+  });
+
+  readonly selectedSpecies = computed<ForagingSpecies | null>(() => {
+    const id = this.selectedSpeciesId();
+    return (
+      this.allSpecies.find((s) => s.id === id) ??
+      this.visibleListSpecies()[0] ??
+      this.allSpecies[0] ??
+      null
+    );
+  });
+
+  readonly selectedMonthName = computed(() => {
+    const m = this.selectedMonth();
+    return MONTHS.find((x) => x.num === m)?.full ?? '';
+  });
+
+  constructor() {
+    // Default selected species to one actually in season during the current month
+    const inSeasonNow = this.allSpecies.find((s) => s.months.includes(this.currentMonth));
+    if (inSeasonNow) {
+      this.selectedSpeciesId.set(inSeasonNow.id);
+    }
+  }
+
+  onMonthSelect(month: number): void {
+    const next = this.selectedMonth() === month ? null : month;
+    this.selectedMonth.set(next);
+    if (next !== null) {
+      const firstInMonth = this.filteredSpecies().find((s) => s.months.includes(next));
+      if (firstInMonth) {
+        this.selectedSpeciesId.set(firstInMonth.id);
+      }
+    }
+  }
+
+  jumpToToday(): void {
+    this.selectedMonth.set(this.currentMonth);
+    const first = this.filteredSpecies().find((s) => s.months.includes(this.currentMonth));
+    if (first) this.selectedSpeciesId.set(first.id);
+  }
+
+  onHabitatChange(event: Event): void {
+    const val = (event.target as HTMLSelectElement).value as Habitat | '';
+    this.selectedHabitat.set(val || null);
+  }
+
+  toggleSpotted(id: string): void {
+    this.spottedIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(next)));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
+
+  private loadSpotted(): Set<string> {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? new Set(JSON.parse(raw)) : new Set();
+    } catch {
+      return new Set();
+    }
+  }
+}

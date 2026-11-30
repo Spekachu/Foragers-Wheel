@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-image: radial-gradient(circle at 15% 12%, rgba(212, 198, 168, 0.25), transparent 45%),
+      radial-gradient(circle at 88% 84%, rgba(162, 189, 160, 0.2), transparent 45%);
+  }
+}
+
+@layer components {
+  .almanac-card {
+    @apply bg-[#fbf8f1] border border-[#ddd3bf] rounded-2xl shadow-[0_8px_28px_-14px_rgba(31,43,34,0.16)];
+  }
+}
