@@ -28,7 +28,7 @@ const STORAGE_KEY = 'foragersWheel_spotted';
               Central Europe &amp; Austria · Wild Edibles Almanac
             </p>
             <h1 class="font-display text-2xl sm:text-3xl font-bold text-[#1f2b22] leading-none mt-0.5">
-              Forager's Wheel
+              Forager's Almanac
             </h1>
           </div>
 
