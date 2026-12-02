@@ -9,7 +9,6 @@ import {
   Habitat,
   MONTHS,
 } from './data/foraging-species';
-import { ForagingWheelComponent } from './components/foraging-wheel/foraging-wheel.component';
 import { ForagingTimelineComponent } from './components/foraging-timeline/foraging-timeline.component';
 import { SpeciesCardComponent } from './components/species-card/species-card.component';
 
@@ -18,16 +17,11 @@ const STORAGE_KEY = 'foragersWheel_spotted';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [
-    CommonModule,
-    ForagingWheelComponent,
-    ForagingTimelineComponent,
-    SpeciesCardComponent,
-  ],
+  imports: [CommonModule, ForagingTimelineComponent, SpeciesCardComponent],
   template: `
     <div class="min-h-screen flex flex-col">
       <!-- Top Editorial Header -->
-      <header class="border-b border-[#dfd5bf] bg-[#fbf8f1]/88 backdrop-blur-md sticky top-0 z-30">
+      <header class="border-b border-[#dfd5bf] bg-[#fbf8f1]/90 backdrop-blur-md sticky top-0 z-30">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-[#5c7260] font-semibold">
@@ -39,15 +33,15 @@ const STORAGE_KEY = 'foragersWheel_spotted';
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <!-- Wheel | Timeline View Switcher -->
+            <!-- Cards | Timeline View Switcher -->
             <div class="inline-flex rounded-xl bg-[#efe8d8] p-0.5 border border-[#d6cab2]">
               <button
                 type="button"
-                (click)="viewMode.set('wheel')"
+                (click)="viewMode.set('cards')"
                 class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                [class]="viewMode() === 'wheel' ? 'bg-[#21422c] text-[#f7f3ea]' : 'text-[#49594c] hover:text-[#1f2b22]'"
+                [class]="viewMode() === 'cards' ? 'bg-[#21422c] text-[#f7f3ea]' : 'text-[#49594c] hover:text-[#1f2b22]'"
               >
-                Wheel
+                Field Cards
               </button>
               <button
                 type="button"
@@ -55,7 +49,7 @@ const STORAGE_KEY = 'foragersWheel_spotted';
                 class="px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer"
                 [class]="viewMode() === 'timeline' ? 'bg-[#21422c] text-[#f7f3ea]' : 'text-[#49594c] hover:text-[#1f2b22]'"
               >
-                Timeline
+                12-Month Timeline
               </button>
             </div>
 
@@ -93,10 +87,86 @@ const STORAGE_KEY = 'foragersWheel_spotted';
         </div>
       </header>
 
-      <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-8 py-5 sm:py-7 space-y-7">
+      <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-8 py-5 sm:py-6 space-y-5">
+        <!-- Interactive 12-Month Seasonal Abundance Strip -->
+        <section class="almanac-card p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-[10px] uppercase tracking-wider text-[#5c7260] font-semibold">
+                Seasonal Calendar
+              </span>
+              <span class="text-xs text-[#49594c]">
+                @if (selectedMonth() !== null) {
+                  Showing <strong>{{ visibleListSpecies().length }}</strong> wild edibles in <strong>{{ selectedMonthName() }}</strong>
+                } @else {
+                  Showing all <strong>{{ filteredSpecies().length }}</strong> wild edibles across the year
+                }
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              @if (selectedMonth() !== null) {
+                <button
+                  type="button"
+                  (click)="selectedMonth.set(null)"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#efe8d8] text-[#26362b] hover:bg-[#e5dcc7] transition-colors cursor-pointer"
+                >
+                  Show All 12 Months
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
+            @for (m of monthStrip(); track m.num) {
+              @let isSelected = selectedMonth() === m.num;
+              @let isToday = currentMonth === m.num;
+              <button
+                type="button"
+                (click)="onMonthSelect(m.num)"
+                class="group rounded-xl border px-1.5 py-2 flex flex-col items-center justify-between gap-1.5 transition-all cursor-pointer relative"
+                [class]="
+                  isSelected
+                    ? 'bg-[#21422c] text-[#f7f3ea] border-[#21422c] shadow-sm'
+                    : 'bg-[#fbf8f1] text-[#26362b] border-[#e2d8c3] hover:border-[#21422c]/60 hover:bg-white'
+                "
+                [title]="m.full + ': ' + m.count + ' species in season'"
+              >
+                <div class="flex items-center gap-1">
+                  <span class="font-mono text-[11px] font-bold">
+                    {{ showGerman() ? m.de : m.short }}
+                  </span>
+                  @if (isToday) {
+                    <span
+                      class="w-1.5 h-1.5 rounded-full bg-[#c73e34] shrink-0"
+                      title="Current month"
+                    ></span>
+                  }
+                </div>
+
+                <!-- Mini Vertical Abundance Bar -->
+                <div class="w-full h-7 flex items-end justify-center px-1">
+                  <div
+                    class="w-full max-w-[26px] rounded-t-md transition-all"
+                    [style.height.%]="m.barPct"
+                    [style.backgroundColor]="isSelected ? '#7cd49c' : m.seasonColor"
+                    [style.opacity]="m.count > 0 ? (isSelected ? 0.95 : 0.72) : 0.15"
+                  ></div>
+                </div>
+
+                <span
+                  class="font-mono text-[10px] font-semibold leading-none"
+                  [class]="isSelected ? 'text-[#cce5d3]' : 'text-[#5c7260]'"
+                >
+                  {{ m.count }}
+                </span>
+              </button>
+            }
+          </div>
+        </section>
+
         <!-- Filter & Instant Search Bar -->
         <section class="almanac-card p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <!-- Category Chips -->
           <div class="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
@@ -108,7 +178,7 @@ const STORAGE_KEY = 'foragersWheel_spotted';
                   : 'bg-white text-[#344538] border-[#dcd2bc] hover:border-[#21422c]'
               "
             >
-              All
+              All Categories
             </button>
             @for (cat of categories; track cat) {
               <button
@@ -130,7 +200,6 @@ const STORAGE_KEY = 'foragersWheel_spotted';
             }
           </div>
 
-          <!-- Instant Search, Habitat & Month Clear -->
           <div class="flex flex-wrap items-center gap-2">
             <input
               type="search"
@@ -151,41 +220,13 @@ const STORAGE_KEY = 'foragersWheel_spotted';
                 <option [value]="hab">{{ habitatMeta[hab].label }}</option>
               }
             </select>
-
-            @if (selectedMonth() !== null) {
-              <button
-                type="button"
-                (click)="selectedMonth.set(null)"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#efe8d8] text-[#26362b] hover:bg-[#e5dcc7] transition-colors cursor-pointer"
-              >
-                All 12 Months
-              </button>
-            }
           </div>
         </section>
 
-        <!-- Primary Visual Stage: Wheel or Timeline + Sticky Botanical Field Card (Desktop) -->
-        <section class="grid grid-cols-1 xl:grid-cols-12 gap-7 items-start">
+        <!-- Primary Workspace: Visual Cards or 12-Month Timeline + Sticky Botanical Field Guide -->
+        <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           <div class="xl:col-span-8 min-w-0">
-            @if (viewMode() === 'wheel') {
-              <div class="flex flex-col items-center">
-                <app-foraging-wheel
-                  class="w-full"
-                  [species]="filteredSpecies()"
-                  [selectedMonth]="selectedMonth()"
-                  [currentMonth]="currentMonth"
-                  [selectedSpeciesId]="selectedSpeciesId()"
-                  [hoveredSpeciesId]="hoveredSpeciesId()"
-                  [showGerman]="showGerman()"
-                  (monthSelect)="onMonthSelect($event)"
-                  (categorySelect)="toggleCategory($event)"
-                />
-                <p class="mt-2.5 text-xs text-[#5c7260] text-center max-w-lg">
-                  Click any <strong>month</strong> on the outer ring to spotlight what is in season,
-                  or hover/click any plant below to see its exact harvest window on the dial.
-                </p>
-              </div>
-            } @else {
+            @if (viewMode() === 'timeline') {
               <app-foraging-timeline
                 [species]="filteredSpecies()"
                 [selectedMonth]="selectedMonth()"
@@ -194,8 +235,78 @@ const STORAGE_KEY = 'foragersWheel_spotted';
                 [showGerman]="showGerman()"
                 (monthSelect)="onMonthSelect($event)"
                 (speciesSelect)="selectSpecies($event, true)"
-                (speciesHover)="hoveredSpeciesId.set($event)"
               />
+            } @else {
+              @if (visibleListSpecies().length === 0) {
+                <div class="almanac-card p-10 text-center space-y-2">
+                  <p class="text-sm text-[#5c7260]">
+                    No wild edibles match this filter combination.
+                  </p>
+                  <button
+                    type="button"
+                    (click)="resetFilters()"
+                    class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-[#21422c] text-[#f7f3ea] cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                </div>
+              } @else {
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  @for (sp of visibleListSpecies(); track sp.id) {
+                    @let isSelected = selectedSpeciesId() === sp.id;
+                    <button
+                      type="button"
+                      (click)="selectSpecies(sp.id, true)"
+                      class="text-left almanac-card p-4 transition-all duration-150 hover:-translate-y-0.5 flex gap-4 items-center cursor-pointer"
+                      [class]="isSelected ? 'ring-2 ring-[#21422c] border-[#21422c]' : ''"
+                    >
+                      <div class="w-16 h-20 rounded-xl bg-[#f3ecdc] border border-[#e4dac5] p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                        <img
+                          [src]="'assets/botanicals/' + sp.id + '.jpg'"
+                          [alt]="sp.nameEn"
+                          loading="lazy"
+                          class="w-full h-full object-contain mix-blend-multiply"
+                        />
+                      </div>
+
+                      <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                          <div class="min-w-0">
+                            <div class="font-display font-bold text-lg text-[#1f2b22] leading-snug truncate">
+                              {{ showGerman() ? sp.nameDe : sp.nameEn }}
+                            </div>
+                            <div class="text-xs text-[#5c7260] truncate">
+                              {{ showGerman() ? sp.nameEn : sp.nameDe }}
+                            </div>
+                          </div>
+                          <span
+                            class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
+                            [style.backgroundColor]="categoryMeta[sp.category].color"
+                          ></span>
+                        </div>
+
+                        <p class="text-xs text-[#3b4a3e] line-clamp-2 leading-relaxed">
+                          {{ sp.flavorNotes }}
+                        </p>
+
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-[#ebe3d2] text-[10px] font-mono text-[#5c7260]">
+                          <div class="flex items-center gap-1.5">
+                            <span>{{ formatMonthSpan(sp.months) }}</span>
+                            @if (sp.safetyLevel !== 'beginner') {
+                              <span class="px-1.5 py-0.5 rounded bg-[#fdf0df] border border-[#e8c697] text-[#964912] font-semibold">
+                                ⚠ Look-alike
+                              </span>
+                            }
+                          </div>
+                          @if (spottedIds().has(sp.id)) {
+                            <span class="text-[#21422c] font-semibold">✓ Spotted</span>
+                          }
+                        </div>
+                      </div>
+                    </button>
+                  }
+                </div>
+              }
             }
           </div>
 
@@ -209,85 +320,6 @@ const STORAGE_KEY = 'foragersWheel_spotted';
               (zoomPlate)="lightboxSpecies.set($event)"
             />
           </div>
-        </section>
-
-        <!-- Scannable In-Season Almanac Grid -->
-        <section class="pt-4 border-t border-[#dfd5bf]">
-          <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-            <h2 class="font-display text-2xl font-bold text-[#1f2b22]">
-              {{ selectedMonth() ? 'In Season in ' + selectedMonthName() : 'Full Year Foraging Index' }}
-              <span class="font-mono text-xs font-normal text-[#5c7260] ml-2">
-                ({{ visibleListSpecies().length }} species)
-              </span>
-            </h2>
-            <span class="text-xs text-[#5c7260] xl:hidden">
-              Tap any plant card to open its full field guide
-            </span>
-          </div>
-
-          @if (visibleListSpecies().length === 0) {
-            <div class="almanac-card p-8 text-center text-sm text-[#5c7260]">
-              No wild edibles match this filter combination. Try clearing search, habitat, or month filters.
-            </div>
-          } @else {
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              @for (sp of visibleListSpecies(); track sp.id) {
-                @let isSelected = selectedSpeciesId() === sp.id;
-                <button
-                  type="button"
-                  (click)="selectSpecies(sp.id, true)"
-                  (mouseenter)="hoveredSpeciesId.set(sp.id)"
-                  (mouseleave)="hoveredSpeciesId.set(null)"
-                  class="text-left almanac-card p-4 transition-all duration-150 hover:-translate-y-0.5 flex gap-4 items-center cursor-pointer"
-                  [class]="isSelected ? 'ring-2 ring-[#21422c] border-[#21422c]' : ''"
-                >
-                  <div class="w-16 h-20 rounded-xl bg-[#f3ecdc] border border-[#e4dac5] p-1 flex items-center justify-center shrink-0 overflow-hidden">
-                    <img
-                      [src]="'assets/botanicals/' + sp.id + '.jpg'"
-                      [alt]="sp.nameEn"
-                      loading="lazy"
-                      class="w-full h-full object-contain mix-blend-multiply"
-                    />
-                  </div>
-
-                  <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
-                    <div class="flex items-start justify-between gap-2">
-                      <div class="min-w-0">
-                        <div class="font-display font-bold text-lg text-[#1f2b22] leading-snug truncate">
-                          {{ showGerman() ? sp.nameDe : sp.nameEn }}
-                        </div>
-                        <div class="text-xs text-[#5c7260] truncate">
-                          {{ showGerman() ? sp.nameEn : sp.nameDe }}
-                        </div>
-                      </div>
-                      <span
-                        class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
-                        [style.backgroundColor]="categoryMeta[sp.category].color"
-                      ></span>
-                    </div>
-
-                    <p class="text-xs text-[#3b4a3e] line-clamp-2 leading-relaxed">
-                      {{ sp.flavorNotes }}
-                    </p>
-
-                    <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1.5 border-t border-[#ebe3d2] text-[10px] font-mono text-[#5c7260]">
-                      <div class="flex items-center gap-1.5">
-                        <span>{{ categoryMeta[sp.category].label }}</span>
-                        @if (sp.safetyLevel !== 'beginner') {
-                          <span class="px-1.5 py-0.5 rounded bg-[#fdf0df] border border-[#e8c697] text-[#964912] font-semibold">
-                            ⚠ Look-alike
-                          </span>
-                        }
-                      </div>
-                      @if (spottedIds().has(sp.id)) {
-                        <span class="text-[#21422c] font-semibold">✓ Spotted</span>
-                      }
-                    </div>
-                  </div>
-                </button>
-              }
-            </div>
-          }
         </section>
       </main>
 
@@ -338,7 +370,7 @@ const STORAGE_KEY = 'foragersWheel_spotted';
         </div>
       }
 
-      <!-- Fullscreen Botanical Plate Lightbox (Root Level, above sticky header) -->
+      <!-- Fullscreen Botanical Plate Lightbox -->
       @if (lightboxSpecies(); as sp) {
         <div
           class="fixed inset-0 z-[100] bg-[#141f17]/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
@@ -386,14 +418,13 @@ export class AppComponent {
   readonly currentMonth = new Date().getMonth() + 1;
   readonly currentMonthShort = MONTHS[this.currentMonth - 1]?.short ?? 'Nov';
 
-  readonly viewMode = signal<'wheel' | 'timeline'>('wheel');
+  readonly viewMode = signal<'cards' | 'timeline'>('cards');
   readonly selectedMonth = signal<number | null>(this.currentMonth);
   readonly selectedCategory = signal<ForageCategory | null>(null);
   readonly selectedHabitat = signal<Habitat | null>(null);
   readonly searchQuery = signal<string>('');
   readonly showGerman = signal<boolean>(false);
   readonly selectedSpeciesId = signal<string>('wild_garlic');
-  readonly hoveredSpeciesId = signal<string | null>(null);
   readonly mobileCardOpen = signal<boolean>(false);
   readonly lightboxSpecies = signal<ForagingSpecies | null>(null);
 
@@ -418,6 +449,24 @@ export class AppComponent {
       }
       return true;
     });
+  });
+
+  readonly monthStrip = computed(() => {
+    const list = this.filteredSpecies();
+    const seasonColors: Record<string, string> = {
+      winter: '#6d93a8',
+      spring: '#4d8c52',
+      summer: '#c9972a',
+      autumn: '#b8643a',
+    };
+    const counts = MONTHS.map((m) => list.filter((s) => s.months.includes(m.num)).length);
+    const maxCount = Math.max(4, ...counts);
+    return MONTHS.map((m, i) => ({
+      ...m,
+      count: counts[i],
+      barPct: counts[i] === 0 ? 10 : Math.max(22, Math.round((counts[i] / maxCount) * 100)),
+      seasonColor: seasonColors[m.season],
+    }));
   });
 
   readonly visibleListSpecies = computed<ForagingSpecies[]>(() => {
@@ -460,6 +509,23 @@ export class AppComponent {
 
   onSearchInput(event: Event): void {
     this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  resetFilters(): void {
+    this.selectedCategory.set(null);
+    this.selectedHabitat.set(null);
+    this.selectedMonth.set(null);
+    this.searchQuery.set('');
+  }
+
+  formatMonthSpan(months: number[]): string {
+    if (!months.length) return '';
+    const labels = months.map((n) => {
+      const m = MONTHS.find((x) => x.num === n);
+      return m ? (this.showGerman() ? m.de : m.short) : '';
+    });
+    if (labels.length <= 3) return labels.join(' · ');
+    return `${labels[0]}–${labels[labels.length - 1]}`;
   }
 
   onMonthSelect(month: number): void {
